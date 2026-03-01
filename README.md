@@ -122,6 +122,72 @@ node packages/cli/dist/index.js logs --tail 20
 node packages/cli/dist/index.js fund 5.00
 ```
 
+## Optional: Trio Strategy Advisor (Codex + Gemini + ChatGPT Web)
+
+You can enable an advisory planning layer that runs Codex + Gemini locally and sends the same relay context to ChatGPT Web via Comet/CDP.
+
+This does **not** execute tools directly. It injects strategy notes into the agent context before inference.
+
+```bash
+export AUTOMATON_TRIO_ADVISOR_ENABLED=1
+export AUTOMATON_TRIO_EVERY_TURNS=3
+export AUTOMATON_TRIO_ROUNDS=4
+export AUTOMATON_TRIO_TIMEOUT_MS=45000
+export AUTOMATON_TRIO_REQUIRE_GO=1
+export AUTOMATON_TRIO_MIN_PROVIDERS=2
+export AUTOMATON_TRIO_SEPARATE_MODES=1
+export AUTOMATON_PLAN_DAILY_BUDGET_CENTS=30
+export AUTOMATON_EXEC_DAILY_BUDGET_CENTS=70
+export AUTOMATON_CATEGORY_COOLDOWN_HOURS=72
+
+# local CLIs
+export AUTOMATON_TRIO_CODEX_CMD='codex exec --skip-git-repo-check --ephemeral -'
+export AUTOMATON_TRIO_GEMINI_CMD='gemini --output-format text --prompt {PROMPT}'
+
+# Comet orchestrator bridge to ChatGPT Web
+export AUTOMATON_TRIO_COMET_URL='http://127.0.0.1:8787'
+export AUTOMATON_TRIO_COMET_TOKEN='' # optional
+export AUTOMATON_TRIO_CHATGPT_SELECTOR='#prompt-textarea'
+```
+
+With `AUTOMATON_TRIO_REQUIRE_GO=1`, deployment-style tools are blocked until trio output includes:
+- complete `CONWAY_HANDOFF`
+- minimum business fields (ICP/channel/pricing/metrics/kill rule)
+- minimum active providers (`AUTOMATON_TRIO_MIN_PROVIDERS`)
+
+Runtime controls:
+- `AUTOMATON_TRIO_SEPARATE_MODES=1`: run trio in PLAN phases only; skip trio in EXEC to avoid infinite brainstorming.
+- `AUTOMATON_PLAN_DAILY_BUDGET_CENTS` and `AUTOMATON_EXEC_DAILY_BUDGET_CENTS`: split daily inference budget by phase.
+- `AUTOMATON_CATEGORY_COOLDOWN_HOURS`: blocks creating same category after recent failed goal without external signal.
+
+Autonomous startup (recommended):
+
+```bash
+npm run build
+npm run run:autonomous:trio
+```
+
+This supervisor keeps the runtime alive and auto-restarts on crash.
+Logs:
+- `logs/automaton.log` (runtime)
+- `logs/automaton-supervisor.log` (restarts)
+
+## Optional: Mail.app + Public Lead Discovery
+
+Built-in tools now include:
+- `mail_send_mac`: send emails through local Mail.app account.
+- `mail_read_mac`: read latest inbox previews from that account.
+- `discover_public_leads`: extract public contact emails from website URLs and optionally save CSV.
+
+Recommended env:
+
+```bash
+export AUTOMATON_MAIL_ALLOWED_ACCOUNT='valeris.soluciones@gmail.com'
+export AUTOMATON_MAIL_MAX_PER_DAY=30
+export AUTOMATON_LEADS_FETCH_TIMEOUT_MS=12000
+export AUTOMATON_LEADS_MAX_BODY_CHARS=800000
+```
+
 ## Project Structure
 
 ```
@@ -149,3 +215,4 @@ scripts/
 ## License
 
 MIT
+# automaton
